@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Birthday Surprise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Caveat:wght@500;600;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+
+  /* ============================================================
+     EASY CUSTOMIZATION
+     Nearly all names / text live in CONFIG at the bottom of the
+     <script>. Photos: look for ".polaroid" in the gallery section
+     and swap the placeholder <div class="photo-placeholder"> for
+     <img src="your-photo.jpg">.
+     ============================================================ */
+
+  :root{
+    --cream: #fbf1ec;
+    --cream-2: #f6e6df;
+    --blush: #f4cfd9;
+    --rose: #c6567b;
+    --rose-deep: #96395a;
+    --deep: #5c2438;
+    --ink: #4a2635;
+    --gold: #cf9d52;
+    --shadow: 0 20px 45px -20px rgba(92,36,56,0.35);
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Work Sans', sans-serif;
+    overflow-x: hidden;
+  }
+  h1,h2,h3{
+    font-family: 'Fraunces', serif;
+    margin: 0;
+    color: var(--deep);
+    font-weight: 500;
+  }
+  .script{
+    font-family: 'Caveat', cursive;
+  }
+  .eyebrow{
+    font-family: 'Work Sans', sans-serif;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    font-size: .68rem;
+    color: var(--rose-deep);
+    font-weight: 600;
+  }
+  ::selection{ background: var(--blush); color: var(--deep); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+
+  /* ---------- floating ambience ---------- */
+  .floaters{
+    position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden;
+  }
+  .floaters span{
+    position: absolute; top: -10%; font-size: 1.4rem; opacity: .55;
+    animation: drift linear infinite;
+    filter: drop-shadow(0 2px 6px rgba(150,57,90,.15));
+  }
+  @keyframes drift{
+    0%   { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: .6; }
+    90%  { opacity: .5; }
+    100% { transform: translateY(110vh) translateX(40px) rotate(160deg); opacity: 0; }
+  }
+
+  /* ---------- envelope overlay ---------- */
+  #envelope-overlay{
+    position: fixed; inset: 0; z-index: 100;
+    background: radial-gradient(circle at 50% 30%, #fff8f4 0%, var(--cream-2) 55%, var(--blush) 100%);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    transition: opacity .9s ease, visibility .9s ease;
+  }
+  #envelope-overlay.hidden{
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .env-wrap{
+    perspective: 1400px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .env-caption{
+    font-family: 'Caveat', cursive;
+    font-size: 1.5rem;
+    color: var(--rose-deep);
+    margin-bottom: 18px;
+    letter-spacing: .02em;
+  }
+  .envelope{
+    position: relative;
+    width: 240px; height: 160px;
+    margin: 0 auto;
+  }
+  .env-body{
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,#fff 0%, #fdeef1 100%);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    border: 1px solid #f0d6dd;
+  }
+  .env-shadow-fold{
+    position:absolute; left:0; right:0; bottom:0; top:0;
+    background: linear-gradient(135deg, transparent 49%, rgba(198,86,123,.10) 50%, transparent 51%),
+                linear-gradient(-135deg, transparent 49%, rgba(198,86,123,.10) 50%, transparent 51%);
+  }
+  .env-flap{
+    position: absolute; top: 0; left: 0; right: 0; height: 90px;
+    background: linear-gradient(160deg, #ffd9e2, var(--rose) 120%);
+    clip-path: polygon(0 0, 100% 0, 50% 78%);
+    transform-origin: top center;
+    transition: transform .9s cubic-bezier(.6,-0.2,.3,1.3);
+    z-index: 3;
+    border-radius: 6px 6px 0 0;
+  }
+  .env-heart{
+    position: absolute; left: 50%; top: 62px; transform: translate(-50%,-50%);
+    font-size: 1.1rem; z-index: 4; color: var(--rose-deep);
+  }
+  .env-letter{
+    position: absolute; left: 12px; right: 12px; top: 14px; bottom: 14px;
+    background: #fffaf7;
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08);
+    transform: translateY(0);
+    transition: transform .9s ease .05s;
+    z-index: 2;
+  }
+  .env-wrap.open .env-flap{ transform: rotateX(180deg); }
+  .env-wrap.open .env-letter{ transform: translateY(-130px) scale(1.03); }
+  .env-hint{
+    margin-top: 22px; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--rose-deep); opacity: .75;
+  }
+
+  /* ---------- section shell ---------- */
+  section{
+    position: relative;
+    padding: 110px 22px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .divider{
+    width: 46px; height: 1px; background: var(--gold); margin: 22px auto;
+    opacity: .8;
+  }
+  .reveal{
+    opacity: 0; transform: translateY(28px);
+    transition: opacity .9s ease, transform .9s ease;
+  }
+  .reveal.in{ opacity: 1; transform: translateY(0); }
+
+  /* ---------- hero ---------- */
+  .hero{
+    min-height: 92vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding-top: 60px;
+  }
+  .hero .eyebrow{ margin-bottom: 14px; }
+  .hero h1{
+    font-size: clamp(2.6rem, 7vw, 4.6rem);
+    line-height: 1.05;
+  }
+  .hero h1 em{
+    font-style: italic; font-weight: 300; color: var(--rose-deep);
+  }
+  .hero p{
+    max-width: 480px; margin: 22px auto 0; line-height: 1.7; color: var(--ink); opacity: .85;
+    font-size: 1.02rem;
+  }
+  .scroll-cue{
+    margin-top: 56px; font-size: .7rem; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--rose-deep); opacity: .7;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .scroll-cue .line{
+    width: 1px; height: 34px; background: var(--rose-deep);
+    animation: cue 1.8s ease-in-out infinite;
+  }
+  @keyframes cue{ 0%,100%{ transform: scaleY(.6); opacity:.4;} 50%{ transform: scaleY(1); opacity: 1;} }
+
+  /* ---------- gallery ---------- */
+  .gallery-head{ text-align: center; margin-bottom: 50px; }
+  .gallery-head h2{ font-size: clamp(1.8rem,4vw,2.6rem); }
+  .gallery-head p{ margin-top: 10px; opacity: .7; }
+
+  .polaroid-row{
+    display: flex; gap: 26px; overflow-x: auto; padding: 30px 10px 46px;
+    scroll-snap-type: x mandatory;
+    justify-content: center;
+  }
+  .polaroid-row::-webkit-scrollbar{ height: 6px; }
+  .polaroid-row::-webkit-scrollbar-thumb{ background: var(--blush); border-radius: 10px; }
+
+  .polaroid img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .polaroid:nth-child(odd){ transform: rotate(-3.5deg); }
+  .polaroid:nth-child(even){ transform: rotate(3deg); }
+  .polaroid:hover{ transform: rotate(0deg) translateY(-6px) scale(1.02); }
+
+  .photo-placeholder{
+    width: 100%; aspect-ratio: 1/1.05;
+    border-radius: 2px;
+    background: linear-gradient(135deg, var(--blush), #fbe0e6 60%, var(--cream));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--rose-deep);
+    border: 1px dashed rgba(150,57,90,.35);
+    font-size: .68rem;
+    letter-spacing: .1em; text-transform: uppercase; text-align: center;
+    padding: 10px;
+  }
+  .polaroid figcaption{
+    font-family: 'Caveat', cursive;
+    font-size: 1.15rem;
+    text-align: center;
+    margin-top: 10px;
+    color: var(--deep);
+  }
+
+  /* ---------- letter ---------- */
+  .letter-wrap{
+    background: #fffaf6;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: clamp(30px, 6vw, 64px);
+    position: relative;
+    border: 1px solid #f2dee3;
+  }
+  .letter-wrap::before{
+    content: "";
+    position: absolute; top: 18px; right: 22px;
+    font-family: 'Caveat', cursive;
+    color: var(--rose);
+  }
+  .letter-head{
+    font-family: 'Caveat', cursive;
+    font-size: 2.1rem;
+    color: var(--rose-deep);
+    margin-bottom: 22px;
+  }
+  .letter-body p{
+    line-height: 1.9;
+    margin: 0 0 16px;
+    font-size: 1.02rem;
+  }
+  .letter-sign{
+    margin-top: 26px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.6rem;
+    color: var(--deep);
+  }
+
+  /* ---------- bouquet ---------- */
+  .bouquet-wrap{ text-align: center; }
+  .bouquet-wrap .gallery-head p{ max-width: 420px; margin-left: auto; margin-right: auto; }
+  .stems{
+    display: flex; justify-content: center; gap: clamp(10px,4vw,34px);
+    margin-top: 50px; flex-wrap: wrap;
+  }
+  .stem{
+    background: none; border: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center;
+    width: 78px;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .flower{
+    width: 46px; height: 46px;
+    position: relative;
+    transition: transform .35s ease;
+  }
+  .flower .petal{
+    position: absolute; width: 22px; height: 22px; border-radius: 60% 60% 60% 0;
+    background: var(--rose);
+    top: 50%; left: 50%;
+    transform-origin: 0 0;
+    opacity: .92;
+    transition: transform .4s ease;
+  }
+  .flower .petal:nth-child(1){ transform: rotate(0deg) translate(2px,-14px) scale(.4); }
+  .flower .petal:nth-child(2){ transform: rotate(72deg) translate(2px,-14px) scale(.4); }
+  .flower .petal:nth-child(3){ transform: rotate(144deg) translate(2px,-14px) scale(.4); }
+  .flower .petal:nth-child(4){ transform: rotate(216deg) translate(2px,-14px) scale(.4); }
+  .flower .petal:nth-child(5){ transform: rotate(288deg) translate(2px,-14px) scale(.4); }
+  .flower .center{
+    position: absolute; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--gold); top: 50%; left: 50%; transform: translate(-50%,-50%);
+    z-index: 2;
+  }
+  .stem.bloomed .petal:nth-child(1){ transform: rotate(0deg) translate(2px,-14px) scale(1); }
+  .stem.bloomed .petal:nth-child(2){ transform: rotate(72deg) translate(2px,-14px) scale(1); }
+  .stem.bloomed .petal:nth-child(3){ transform: rotate(144deg) translate(2px,-14px) scale(1); }
+  .stem.bloomed .petal:nth-child(4){ transform: rotate(216deg) translate(2px,-14px) scale(1); }
+  .stem.bloomed .petal:nth-child(5){ transform: rotate(288deg) translate(2px,-14px) scale(1); }
+  .stem.bloomed .flower{ transform: scale(1.15); }
+  .stem-line{ width: 2px; height: 30px; background: #8faf7c; margin-top: 2px; }
+  .stem-label{
+    font-size: .68rem; letter-spacing: .06em; color: var(--rose-deep); margin-top: 10px; opacity: .8;
+  }
+
+  .wish-note{
+    max-width: 420px; margin: 40px auto 0;
+    background: #fffaf6; border: 1px solid #f2dee3; border-radius: 10px;
+    padding: 26px 28px; box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(10px) scale(.98);
+    transition: opacity .4s ease, transform .4s ease;
+    min-height: 30px;
+  }
+  .wish-note.show{ opacity: 1; transform: translateY(0) scale(1); }
+  .wish-note .wish-label{ font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--rose-deep); }
+  .wish-note p{ font-family: 'Caveat', cursive; font-size: 1.4rem; line-height: 1.5; margin: 10px 0 0; color: var(--deep); }
+
+  /* ---------- finale ---------- */
+  .finale{ text-align: center; }
+  .cake{
+    width: 130px; margin: 40px auto 10px; position: relative;
+  }
+  .candle{
+    width: 6px; height: 26px; background: var(--rose-deep); margin: 0 auto; border-radius: 2px; position: relative;
+  }
+  .flame{
+    width: 12px; height: 16px; background: radial-gradient(circle at 50% 30%, #ffe37a, #ff9a3c 70%);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    position: absolute; left: 50%; top: -14px; transform: translateX(-50%);
+    animation: flicker 1.4s ease-in-out infinite;
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .flame.out{ opacity: 0; transform: translateX(-50%) scale(.2); }
+  @keyframes flicker{ 0%,100%{ transform: translateX(-50%) scale(1) rotate(-2deg);} 50%{ transform: translateX(-50%) scale(1.08) rotate(3deg);} }
+  .tiers{ margin-top: 4px; }
+  .tier{ background: linear-gradient(180deg,#ffe1e9,var(--blush)); border: 1px solid #f2c9d4; border-radius: 6px; }
+  .tier.top{ width: 78px; height: 34px; margin: 0 auto; }
+  .tier.bottom{ width: 130px; height: 42px; margin: 4px auto 0; }
+  .candle-hint{ font-size: .72rem; color: var(--rose-deep); opacity: .7; margin-top: 10px; letter-spacing: .06em; }
+
+  .finale h2{ font-size: clamp(1.9rem,5vw,2.8rem); margin-top: 26px; }
+  .finale .final-msg{ max-width: 480px; margin: 18px auto 0; line-height: 1.8; opacity: .85; }
+
+  .confetti-btn{
+    margin-top: 34px;
+    background: var(--rose);
+    color: #fff;
+    border: none;
+    padding: 15px 34px;
+    border-radius: 999px;
+    font-family: 'Work Sans', sans-serif;
+    font-size: .9rem;
+    letter-spacing: .04em;
+    cursor: pointer;
+    box-shadow: 0 14px 30px -12px rgba(150,57,90,.55);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .confetti-btn:hover{ transform: translateY(-2px); box-shadow: 0 18px 34px -12px rgba(150,57,90,.65); }
+  .confetti-btn:focus-visible, .stem:focus-visible, .env-wrap:focus-visible{
+    outline: 2px solid var(--rose-deep); outline-offset: 4px;
+  }
+
+  .confetti-piece{
+    position: fixed; top: -10px; z-index: 200; border-radius: 2px; pointer-events: none;
+    animation: fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform: translateY(105vh) rotate(540deg); opacity: .2; }
+  }
+
+  footer{
+    text-align: center; padding: 50px 20px 70px; font-family: 'Caveat', cursive; font-size: 1.2rem;
+    color: var(--rose-deep); opacity: .8;
+  }
+</style>
+</head>
+<body>
+
+<div class="floaters" id="floaters"></div>
+
+<div id="envelope-overlay">
+  <div class="env-wrap" id="envWrap" tabindex="0" role="button" aria-label="Open your birthday envelope">
+    <div class="env-caption">a little something for you</div>
+    <div class="envelope">
+      <div class="env-letter"></div>
+      <div class="env-body"><div class="env-shadow-fold"></div></div>
+      <div class="env-flap"></div>
+      <div class="env-heart">♥</div>
+    </div>
+    <div class="env-hint">tap the envelope to open</div>
+  </div>
+</div>
+
+<main id="site">
+
+  <section class="hero">
+    <div class="eyebrow">a birthday surprise</div>
+    <h1>Happy Birthday,<br><em id="nameSlot">Love</em></h1>
+    <p id="heroSub">You don't need a big reason to feel celebrated — but today is a very good one. This little corner of the internet is just for you.</p>
+    <div class="scroll-cue"><span>scroll</span><span class="line"></span></div>
+  </section>
+
+  <section class="gallery">
+    <div class="gallery-head reveal">
+      <div class="eyebrow">our little album</div>
+      <h2> my favourite moment</h2>
+      <p>with you, obviously</p>
+    </div>
+    <div class="polaroid-row reveal" id="polaroidRow"></div>
+  </section>
+
+  <section class="letter">
+    <div class="letter-wrap reveal">
+      <div class="letter-head">A letter, just for you</div>
+      <div class="letter-body" id="letterBody"></div>
+      <div class="letter-sign" id="letterSign">— with all my love</div>
+    </div>
+  </section>
+
+  <section class="bouquet">
+    <div class="bouquet-wrap">
+      <div class="gallery-head reveal">
+        <div class="eyebrow">a tiny bouquet</div>
+        <h2>pick a flower, find a wish</h2>
+        <p>there's a little something inside each one</p>
+      </div>
+      <div class="stems reveal" id="stems"></div>
+      <div class="wish-note" id="wishNote">
+        <div class="wish-label">your wish</div>
+        <p id="wishText">pick a flower above ↑</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="finale">
+    <div class="reveal">
+      <div class="cake">
+        <div class="candle"><div class="flame" id="flame"></div></div>
+        <div class="tiers">
+          <div class="tier top"></div>
+          <div class="tier bottom"></div>
+        </div>
+      </div>
+      <div class="candle-hint" id="candleHint">tap the flame and make a wish</div>
+      <div class="divider"></div>
+      <h2 id="finaleHeading">Here's to another year of you</h2>
+      <p class="final-msg" id="finaleMsg">Thank you for being exactly who you are. I hope this year brings you every small, quiet, wonderful thing you deserve.</p>
+      <button class="confetti-btn" id="confettiBtn">celebrate 🎉</button>
+    </div>
+  </section>
+
+  <footer id="footerNote">made with love, for you</footer>
+
+</main>
+
+<script>
+/* ============================================================
+   CONFIG — edit everything here. This is the only place you
+   should need to touch to make this "your" website.
+   ============================================================ */
+const CONFIG = {
+  name: "Resham",                 // the birthday person's name
+  heroSubtitle: "You don't need a big reason to feel celebrated — but today is a very good one. This little corner of the internet is just for you.",
+
+  // Photo memories — swap "caption" text freely. To use a real photo,
+  // replace the photo-placeholder <div> in buildGallery() below with
+  // an <img src="your-file.jpg" alt="..."> tag.
+  photos: [
+    { caption: "Our First Date" }
+  ],
+
+  letter: [
+    "Happy Birthday my love",
+    "This is our first birthday together, and how lucky I am to have you in my life. You're my partner, my comfort, and the person I want to build every part of my future with I pray your life is always filled with joy, calm, and the kind of moments you used to dream about.",
+    "And as long as I'm alive, it will always be my mission to keep your heart happy and supported... I PROMISE",
+    "Thank you for being you."
+  ],
+  letterSign: "— Love you more every second!",
+
+  // Bouquet wishes — click order doesn't matter, each flower is random.
+  wishes: [
+    "your laugh is one of those sounds that makes a whole room feel warmer.",
+    "may this year be kinder than the last — more good food, more rest, less rushing.",
+    "you remember the small things — the way that's never once felt like a coincidence.",
+    "here's to more ordinary days that somehow still feel like the good ones.",
+    "whatever this year asks of you, I hope it gives you twice as much back."
+  ],
+
+  finaleHeading: "Here's to another year of you",
+  finaleMessage: "Thank you for being exactly who you are. I hope this year brings you every small, quiet, wonderful thing you deserve.",
+  footerNote: "made with love, for you"
+};
+
+/* ---------------- render config into the page ---------------- */
+document.getElementById('nameSlot').textContent = CONFIG.name;
+document.getElementById('heroSub').textContent = CONFIG.heroSubtitle;
+document.getElementById('letterSign').textContent = CONFIG.letterSign;
+document.getElementById('finaleHeading').textContent = CONFIG.finaleHeading;
+document.getElementById('finaleMsg').textContent = CONFIG.finaleMessage;
+document.getElementById('footerNote').textContent = CONFIG.footerNote;
+document.title = "Happy Birthday, " + CONFIG.name;
+
+const letterBody = document.getElementById('letterBody');
+CONFIG.letter.forEach(p => {
+  const el = document.createElement('p');
+  el.textContent = p;
+  letterBody.appendChild(el);
+});
+
+function buildGallery(){
+  const row = document.getElementById('polaroidRow');
+  CONFIG.photos.forEach(photo => {
+    const fig = document.createElement('figure');
+    fig.className = 'polaroid';
+    fig.innerHTML = `<div class="photo-placeholder"><img src="bbb.jpeg"></div><figcaption></figcaption>`;
+    fig.querySelector('figcaption').textContent = photo.caption;
+    row.appendChild(fig);
+  });
+}
+buildGallery();
+
+function buildBouquet(){
+  const wrap = document.getElementById('stems');
+  const wishes = [...CONFIG.wishes];
+  CONFIG.wishes.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'stem';
+    btn.setAttribute('aria-label', 'Reveal a birthday wish');
+    btn.innerHTML = `
+      <div class="flower">
+        <div class="petal"></div><div class="petal"></div><div class="petal"></div>
+        <div class="petal"></div><div class="petal"></div>
+        <div class="center"></div>
+      </div>
+      <div class="stem-line"></div>
+      <div class="stem-label">wish ${i+1}</div>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.stem').forEach(s => s.classList.remove('bloomed'));
+      btn.classList.add('bloomed');
+      const note = document.getElementById('wishNote');
+      const text = document.getElementById('wishText');
+      note.classList.remove('show');
+      setTimeout(() => {
+        text.textContent = wishes[i];
+        note.classList.add('show');
+      }, 120);
+    });
+    wrap.appendChild(btn);
+  });
+}
+buildBouquet();
+
+/* ---------------- envelope open ---------------- */
+const overlay = document.getElementById('envelope-overlay');
+const envWrap = document.getElementById('envWrap');
+function openEnvelope(){
+  if (envWrap.classList.contains('open')) return;
+  envWrap.classList.add('open');
+  setTimeout(() => overlay.classList.add('hidden'), 950);
+}
+envWrap.addEventListener('click', openEnvelope);
+envWrap.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); }});
+
+/* ---------------- floating hearts/petals ---------------- */
+const floaters = document.getElementById('floaters');
+const symbols = ['♥','✿','❀'];
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduceMotion){
+  for (let i = 0; i < 14; i++){
+    const s = document.createElement('span');
+    s.textContent = symbols[i % symbols.length];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDuration = (14 + Math.random()*10) + 's';
+    s.style.animationDelay = (Math.random()*14) + 's';
+    s.style.fontSize = (1 + Math.random()*1.2) + 'rem';
+    s.style.color = Math.random() > .5 ? '#c6567b' : '#cf9d52';
+    floaters.appendChild(s);
+  }
+}
+
+/* ---------------- scroll reveal ---------------- */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+}, { threshold: .2 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ---------------- candle blow ---------------- */
+const flame = document.getElementById('flame');
+const candleHint = document.getElementById('candleHint');
+let candleOut = false;
+flame.parentElement.style.cursor = 'pointer';
+flame.parentElement.addEventListener('click', () => {
+  candleOut = !candleOut;
+  flame.classList.toggle('out', candleOut);
+  candleHint.textContent = candleOut ? 'wish made ✨' : 'tap the flame and make a wish';
+});
+
+/* ---------------- confetti ---------------- */
+document.getElementById('confettiBtn').addEventListener('click', () => {
+  const colors = ['#c6567b','#cf9d52','#f4cfd9','#96395a','#ffe1e9'];
+  for (let i = 0; i < 60; i++){
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    const size = 6 + Math.random()*6;
+    p.style.width = size + 'px';
+    p.style.height = (size*0.4) + 'px';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDuration = (2.2 + Math.random()*1.6) + 's';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 4000);
+  }
+});
+</script>
+</body>
+</html>
